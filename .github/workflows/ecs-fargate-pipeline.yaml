@@ -315,7 +315,7 @@ jobs:
       needs.change-detection.outputs.has_components == 'true' &&
       needs.build-and-push.result == 'success'
 
-    environment: production
+#    environment: production
 
     permissions:
       contents: read
