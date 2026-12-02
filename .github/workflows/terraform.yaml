@@ -1,0 +1,122 @@
+
+name: Terraform ECS Fargate Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Select Terraform Action"
+        required: true
+        default: apply
+        type: choice
+        options:
+          - apply
+          - destroy
+
+      confirm_destroy:
+        description: "Confirm destruction of AWS infrastructure"
+        required: true
+        default: false
+        type: boolean
+
+# Restrict default permissions
+permissions:
+  contents: read
+
+# Prevent simultaneous Terraform operations
+concurrency:
+  group: terraform-ecs-infrastructure
+  cancel-in-progress: false
+
+jobs:
+
+  terraform:
+    name: Terraform ${{ inputs.action }}
+    runs-on: ubuntu-latest
+
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+
+      # 1. Checkout repository
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Configure AWS credentials using OIDC
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # 3. Setup Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      # 4. Terraform Format Check
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      # 5. Terraform Initialize
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      # 6. Verify Terraform Variables File
+      - name: Verify Terraform Variables File
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f dev.tfvars || {
+            echo "ERROR: terraform/dev.tfvars was not found"
+            exit 1
+          }
+
+      # 7. Terraform Validate
+      - name: Terraform Validate
+        run: terraform validate
+
+      # 8. Terraform Plan (Apply)
+      - name: Terraform Plan
+        if: inputs.action == 'apply'
+        run: |
+          terraform plan \
+            -input=false \
+            -var-file=dev.tfvars \
+            -out=tfplan
+
+      # 9. Terraform Apply
+      - name: Terraform Apply
+        if: inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve tfplan
+
+      # 10. Confirm Destroy Operation
+      - name: Confirm Destroy
+        if: inputs.action == 'destroy' && inputs.confirm_destroy != true
+        run: |
+          echo "Destroy confirmation is required."
+          exit 1
+
+      # 11. Terraform Destroy Plan
+      - name: Terraform Destroy Plan
+        if: inputs.action == 'destroy' && inputs.confirm_destroy == true
+        run: |
+          terraform plan \
+            -destroy \
+            -input=false \
+            -var-file=dev.tfvars \
+            -out=tfplan
+
+      # 12. Terraform Destroy
+      - name: Terraform Destroy
+        if: inputs.action == 'destroy' && inputs.confirm_destroy == true
+        run: terraform apply -input=false -auto-approve tfplan
