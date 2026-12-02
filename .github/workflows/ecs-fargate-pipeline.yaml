@@ -1,4 +1,4 @@
-name: frontend ECS fargate deployment
+name: ECS fargate CICD deployment
 
 on:
   push:
