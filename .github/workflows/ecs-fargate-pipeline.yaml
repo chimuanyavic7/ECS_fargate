@@ -30,7 +30,7 @@ permissions:
 jobs:
 
   # ==========================================
-  # 1. SECURITY SCAN - GITLEAKS
+  # 1. SECURITY SCAN
   # ==========================================
 
   gitleaks:
@@ -55,7 +55,6 @@ jobs:
   version:
     name: Generate Image Version
     runs-on: ubuntu-latest
-
     needs: gitleaks
 
     outputs:
@@ -87,6 +86,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
 
     steps:
+
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
@@ -124,7 +124,7 @@ jobs:
           fi
 
       # --------------------------------------
-      # Detect changed files
+      # Detect frontend/backend changes
       # --------------------------------------
 
       - name: Detect Changes
@@ -144,41 +144,7 @@ jobs:
               - '.github/workflows/**'
 
       # --------------------------------------
-      # Debug detected changes
-      # --------------------------------------
-
-      - name: Debug Detected Changes
-        run: |
-          echo "Event: ${{ github.event_name }}"
-          echo "Commit: ${{ github.sha }}"
-          echo "Base SHA: ${{ steps.base.outputs.base_sha }}"
-          echo "Frontend: ${{ steps.filter.outputs.frontend }}"
-          echo "Backend: ${{ steps.filter.outputs.backend }}"
-
-      # --------------------------------------
-      # Show changed files
-      # --------------------------------------
-
-      - name: Show Changed Files
-        shell: bash
-        env:
-          BASE_SHA: ${{ steps.base.outputs.base_sha }}
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
-        run: |
-
-          echo "Changed files:"
-
-          if [[ "$EVENT_NAME" == "push" && -n "$BASE_SHA" ]]; then
-            git diff --name-only "$BASE_SHA" "${GITHUB_SHA}"
-          elif [[ "$EVENT_NAME" == "pull_request" && -n "$BASE_SHA" ]]; then
-            git diff --name-only "$BASE_SHA" "${GITHUB_SHA}"
-          else
-            echo "No comparison base available."
-          fi
-
-      # --------------------------------------
-      # Build component matrix
+      # Build Component Matrix
       # --------------------------------------
 
       - name: Build Component Matrix
@@ -186,12 +152,18 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ steps.base.outputs.base_sha }}
           FRONTEND_CHANGED: ${{ steps.filter.outputs.frontend || 'false' }}
           BACKEND_CHANGED: ${{ steps.filter.outputs.backend || 'false' }}
         run: |
 
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
 
+            COMPONENTS='["backend","frontend"]'
+
+          elif [[ -z "$BASE_SHA" ]]; then
+
+            echo "No valid comparison base. Building both components."
             COMPONENTS='["backend","frontend"]'
 
           else
@@ -217,11 +189,16 @@ jobs:
           fi
 
       # --------------------------------------
-      # Verify matrix
+      # Debug
       # --------------------------------------
 
       - name: Verify Component Matrix
         run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Base SHA: ${{ steps.base.outputs.base_sha }}"
+          echo "Frontend: ${{ steps.filter.outputs.frontend }}"
+          echo "Backend: ${{ steps.filter.outputs.backend }}"
           echo "Components: ${{ steps.components.outputs.components }}"
           echo "Has components: ${{ steps.components.outputs.has_components }}"
 
@@ -245,7 +222,6 @@ jobs:
 
     strategy:
       fail-fast: false
-
       matrix:
         component: ${{ fromJSON(needs.change-detection.outputs.components) }}
 
@@ -307,15 +283,14 @@ jobs:
       - change-detection
       - build-and-push
 
-    # Only deploy successful PUSH builds.
-    # Pull requests must never deploy to production.
-
+    # Production deployment only on successful pushes.
     if: |
       github.event_name == 'push' &&
       needs.change-detection.outputs.has_components == 'true' &&
       needs.build-and-push.result == 'success'
 
-#    environment: production
+    # Uncomment to enable GitHub Environment protection.
+    # environment: production
 
     permissions:
       contents: read
@@ -323,7 +298,6 @@ jobs:
 
     strategy:
       fail-fast: false
-
       matrix:
         component: ${{ fromJSON(needs.change-detection.outputs.components) }}
 
