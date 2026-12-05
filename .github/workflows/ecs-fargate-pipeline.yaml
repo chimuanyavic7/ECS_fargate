@@ -233,9 +233,8 @@ jobs:
     name: Build & Push ${{ matrix.component }}
     runs-on: ubuntu-latest
 
-
     env:
-    ECR_REPOSITORY: ${{ matrix.component == 'frontend' && vars.ECR_FRONTEND_REPOSITORY || vars.ECR_BACKEND_REPOSITORY }}
+      ECR_REPOSITORY: ${{ matrix.component == 'frontend' && vars.ECR_FRONTEND_REPOSITORY || vars.ECR_BACKEND_REPOSITORY }}
 
     needs:
       - version
@@ -309,6 +308,9 @@ jobs:
   deploy-to-ecs:
     name: Deploy ${{ matrix.component }} to ECS
     runs-on: ubuntu-latest
+    
+    env:
+      ECR_REPOSITORY: ${{ matrix.component == 'frontend' && vars.ECR_FRONTEND_REPOSITORY || vars.ECR_BACKEND_REPOSITORY }}
 
     needs:
       - version
