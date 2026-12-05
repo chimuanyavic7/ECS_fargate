@@ -371,7 +371,7 @@ jobs:
         with:
           task-definition: ./${{ matrix.component }}/task-definition.json
           container-name: ${{ matrix.component }}
-          image: ${{ steps.login-ecr.outputs.registry }}/jerney-${{ matrix.component }}:${{ needs.version.outputs.IMAGE_TAG }}
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ needs.version.outputs.IMAGE_TAG }}
 
       # --------------------------------------
       # Deploy to ECS
