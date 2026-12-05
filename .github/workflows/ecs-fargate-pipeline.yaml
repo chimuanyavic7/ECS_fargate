@@ -361,6 +361,40 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
+
+      - name: Download Current ECS Task Definition
+        id: get-task-definition
+        shell: bash
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          if [[ "$COMPONENT" == "frontend" ]]; then
+            FAMILY="front-ecs-task"
+          else
+            FAMILY="backend"
+          fi
+
+          aws ecs describe-task-definition \
+            --task-definition "$FAMILY" \
+            --query taskDefinition \
+            --output json |
+          jq '
+            del(
+              .taskDefinitionArn,
+              .revision,
+              .status,
+              .requiresAttributes,
+              .compatibilities,
+              .registeredAt,
+              .registeredBy,
+              .deregisteredAt
+            )
+          ' > task-definition.json
+
+          echo "Retrieved task definition: $FAMILY"
+
+
+
       # --------------------------------------
       # Render ECS Task Definition
       # --------------------------------------
