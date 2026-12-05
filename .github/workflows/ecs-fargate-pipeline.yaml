@@ -233,6 +233,10 @@ jobs:
     name: Build & Push ${{ matrix.component }}
     runs-on: ubuntu-latest
 
+
+    env:
+    ECR_REPOSITORY: ${{ matrix.component == 'frontend' && vars.ECR_FRONTEND_REPOSITORY || vars.ECR_BACKEND_REPOSITORY }}
+
     needs:
       - version
       - change-detection
@@ -294,7 +298,7 @@ jobs:
           file: ./${{ matrix.component }}/Dockerfile
           push: true
           tags: |
-            ${{ steps.login-ecr.outputs.registry }}/jerney-${{ matrix.component }}:${{ needs.version.outputs.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ needs.version.outputs.IMAGE_TAG }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
 
