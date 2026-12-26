@@ -84,7 +84,8 @@ The application follows a multi-tier architecture with public and private networ
                    |
                Elastic IP
 
-
+```
+---
 
 
 
