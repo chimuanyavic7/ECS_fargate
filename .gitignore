@@ -1,0 +1,99 @@
+
+# ==========================================
+# TERRAFORM
+# ==========================================
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Terraform variable files (may contain secrets)
+terraform.tfvars
+terraform.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Terraform override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform CLI configuration
+.terraformrc
+terraform.rc
+
+# ==========================================
+# AWS CREDENTIALS
+# ==========================================
+
+.aws/
+credentials
+config
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ==========================================
+# FRONTEND
+# ==========================================
+
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+coverage/
+
+# ==========================================
+# BACKEND
+# ==========================================
+
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+*.log
+
+# ==========================================
+# DOCKER
+# ==========================================
+
+.docker/
+
+# ==========================================
+# IDE AND EDITOR
+# ==========================================
+
+.vscode/
+.idea/
+
+# ==========================================
+# OPERATING SYSTEM
+# ==========================================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==========================================
+# TEMPORARY FILES
+# ==========================================
+
+*.tmp
+*.bak
+*.swp
+*.swo
+*.old
