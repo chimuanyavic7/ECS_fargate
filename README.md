@@ -83,7 +83,7 @@ The application follows a multi-tier architecture with public and private networ
                NAT Gateway               RDS PostgreSQL
                    |
                Elastic IP
-<<<<<<< HEAD
+
 
 
 
@@ -92,6 +92,5 @@ The application follows a multi-tier architecture with public and private networ
 
 The following diagram illustrates the AWS infrastructure architecture and application deployment across two Availability Zones in Frankfurt (eu-central-1).
 
-![AWS ECS Fargate Architecture](images/images/AWS ECS Fargate Architecture (1).png)
-=======
->>>>>>> 5d2ce79384d117b49bf1ab99abeb5ce91a02af9f
+![AWS ECS Fargate Architecture](images/AWS ECS Fargate Architecture (1).png)
+
