@@ -44,14 +44,6 @@ resource "aws_security_group" "sg_public_ecs" {
   vpc_id      = var.vpc_id
 
   ingress {
-    description     = "SSH"
-    from_port       = 22
-    to_port         = 22
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
-  }
-
-  ingress {
     description     = "HTTPS"
     from_port       = 443
     to_port         = 443

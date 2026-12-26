@@ -19,3 +19,35 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution_role_policy" {
   role       = aws_iam_role.ecs_task_execution_role.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
+
+
+# aws backend secret manager iam-role
+
+# IAM policy for Secrets Manager access
+resource "aws_iam_policy" "ecs_secrets_policy" {
+  name        = "ecs-secrets-manager-policy"
+  description = "Allow ECS to retrieve database credentials"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+
+        Resource = [
+          aws_secretsmanager_secret.backend_db.arn
+        ]
+      }
+    ]
+  })
+}
+
+# Attach Secrets Manager policy to existing ECS execution role
+resource "aws_iam_role_policy_attachment" "ecs_secrets_attachment" {
+  role       = aws_iam_role.ecs_task_execution_role.name
+  policy_arn = aws_iam_policy.ecs_secrets_policy.arn
+}

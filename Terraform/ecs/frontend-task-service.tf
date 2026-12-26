@@ -25,7 +25,7 @@ resource "aws_ecs_task_definition" "front_task" {
 
         }
       ]
-      
+
       logConfiguration = {
         logDriver = "awslogs"
 
@@ -63,10 +63,15 @@ resource "aws_ecs_service" "front_service" {
   load_balancer {
     target_group_arn = aws_lb_target_group.frontend_tg.arn
     container_name   = "frontend"
-    container_port   = 8080
+    container_port   = var.frontend_containerPort
   }
 
   depends_on = [
     aws_lb_listener.https_listener
   ]
+
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+
 }

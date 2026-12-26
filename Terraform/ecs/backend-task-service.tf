@@ -23,11 +23,16 @@ resource "aws_ecs_task_definition" "back_task" {
       ]
 
       environment = [
-        { name = "DB_HOST", value = "database-1.c7wgs04syvvw.eu-central-1.rds.amazonaws.com" }, // replace your databasw end point
+        { name = "DB_HOST", value = aws_db_instance.postgres.address }, // replace your databasw end point
         { name = "DB_PORT", value = "5432" },
-        { name = "DB_NAME", value = "postgres" }, 
+        { name = "DB_NAME", value = "postgres" },
         { name = "DB_USER", value = "postgres" },
-        { name = "DB_PASSWORD", value = "postgres1" }
+      ]
+
+      # Retrieve database password from AWS Secrets Manager
+      secrets = [
+   #     { name = "DB_PASSWORD", valueFrom = aws_secretsmanager_secret.backend_db.arn },
+        { name = "DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.backend_db.arn}:DB_PASSWORD::" }
       ]
 
       logConfiguration = {
@@ -41,6 +46,12 @@ resource "aws_ecs_task_definition" "back_task" {
       }
     }
   ])
+
+  depends_on = [
+    aws_iam_role_policy_attachment.ecs_secrets_attachment,
+    aws_iam_role_policy_attachment.ecs_task_execution_role_policy,
+    aws_secretsmanager_secret_version.backend_db_version
+  ]
 }
 
 
@@ -62,11 +73,15 @@ resource "aws_ecs_service" "backend_service" {
   load_balancer {
     target_group_arn = aws_lb_target_group.backend_tg.arn
     container_name   = "backend"
-    container_port   = 5000
+    container_port   = var.backend_containerPort
   }
 
   depends_on = [
     aws_lb_listener.https_listener,
     aws_lb_listener_rule.backend_rule
   ]
+
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
