@@ -32,7 +32,13 @@ resource "aws_ecs_task_definition" "back_task" {
       # Retrieve database password from AWS Secrets Manager
       secrets = [
    #     { name = "DB_PASSWORD", valueFrom = aws_secretsmanager_secret.backend_db.arn },
-        { name = "DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.backend_db.arn}:DB_PASSWORD::" }
+
+        # used when i am using aws secret manager to store my db secret 
+      # { name = "DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.backend_db.arn}:DB_PASSWORD::" }
+
+        # aws RDS generate and manages the db secret 
+        { name = "DB_PASSWORD", valueFrom = "${aws_db_instance.postgres.master_user_secret[0].secret_arn}:password::"}
+       
       ]
 
       logConfiguration = {
@@ -50,7 +56,7 @@ resource "aws_ecs_task_definition" "back_task" {
   depends_on = [
     aws_iam_role_policy_attachment.ecs_secrets_attachment,
     aws_iam_role_policy_attachment.ecs_task_execution_role_policy,
-    aws_secretsmanager_secret_version.backend_db_version
+#    aws_secretsmanager_secret_version.backend_db_version       #used if secret manager is used to store secret
   ]
 }
 
@@ -81,7 +87,7 @@ resource "aws_ecs_service" "backend_service" {
     aws_lb_listener_rule.backend_rule
   ]
 
-  lifecycle {
-    ignore_changes = [task_definition]
-  }
+#  lifecycle {
+#    ignore_changes = [task_definition]    for cicd
+#  }
 }
